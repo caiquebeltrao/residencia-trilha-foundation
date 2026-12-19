@@ -13,6 +13,6 @@ resource "aws_api_gateway_authorizer" "cognito" {
   name            = "${local.name_prefix}-cognito"
   rest_api_id     = aws_api_gateway_rest_api.this.id
   type            = "COGNITO_USER_POOLS"
-  identity_source = "method.request.header.Authorization"
+  identity_source = local.authorizer_identity_source
   provider_arns   = [aws_cognito_user_pool.this.arn]
 }

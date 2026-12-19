@@ -56,4 +56,28 @@ locals {
   }
 
   cors_allowed_headers = "Content-Type,Authorization"
+
+  # A SPA envia o ID token neste header.
+  authorizer_identity_source = "method.request.header.Authorization"
+
+  # Valores publicados pelo CORS. Ficam aqui para que o gatilho de redeploy
+  # (apigateway.deployment.tf) use exatamente a mesma configuração aplicada.
+  cors_preflight_request_templates = {
+    "application/json" = jsonencode({ statusCode = 200 })
+  }
+
+  cors_preflight_response_parameters = {
+    for resource, methods in local.cors_allowed_methods : resource => {
+      "method.response.header.Access-Control-Allow-Origin"  = "'${var.allowed_origin}'"
+      "method.response.header.Access-Control-Allow-Methods" = "'${methods}'"
+      "method.response.header.Access-Control-Allow-Headers" = "'${local.cors_allowed_headers}'"
+    }
+  }
+
+  cors_gateway_response_parameters = {
+    for response_type in ["DEFAULT_4XX", "DEFAULT_5XX"] : response_type => {
+      "gatewayresponse.header.Access-Control-Allow-Origin"  = "'${var.allowed_origin}'"
+      "gatewayresponse.header.Access-Control-Allow-Headers" = "'${local.cors_allowed_headers}'"
+    }
+  }
 }

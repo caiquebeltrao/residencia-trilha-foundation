@@ -19,9 +19,7 @@ resource "aws_api_gateway_integration" "preflight" {
   http_method = aws_api_gateway_method.preflight[each.key].http_method
   type        = "MOCK"
 
-  request_templates = {
-    "application/json" = jsonencode({ statusCode = 200 })
-  }
+  request_templates = local.cors_preflight_request_templates
 }
 
 resource "aws_api_gateway_method_response" "preflight" {
@@ -51,11 +49,7 @@ resource "aws_api_gateway_integration_response" "preflight" {
   http_method = aws_api_gateway_method.preflight[each.key].http_method
   status_code = aws_api_gateway_method_response.preflight[each.key].status_code
 
-  response_parameters = {
-    "method.response.header.Access-Control-Allow-Origin"  = "'${var.allowed_origin}'"
-    "method.response.header.Access-Control-Allow-Methods" = "'${each.value}'"
-    "method.response.header.Access-Control-Allow-Headers" = "'${local.cors_allowed_headers}'"
-  }
+  response_parameters = local.cors_preflight_response_parameters[each.key]
 
   depends_on = [aws_api_gateway_integration.preflight]
 }
@@ -63,13 +57,9 @@ resource "aws_api_gateway_integration_response" "preflight" {
 # Erros gerados pelo próprio API Gateway (ex.: 401 do authorizer, 5xx de integração)
 # também levam CORS, para o navegador expor o status real à SPA.
 resource "aws_api_gateway_gateway_response" "cors" {
-  for_each = toset(["DEFAULT_4XX", "DEFAULT_5XX"])
+  for_each = local.cors_gateway_response_parameters
 
-  rest_api_id   = aws_api_gateway_rest_api.this.id
-  response_type = each.value
-
-  response_parameters = {
-    "gatewayresponse.header.Access-Control-Allow-Origin"  = "'${var.allowed_origin}'"
-    "gatewayresponse.header.Access-Control-Allow-Headers" = "'${local.cors_allowed_headers}'"
-  }
+  rest_api_id         = aws_api_gateway_rest_api.this.id
+  response_type       = each.key
+  response_parameters = each.value
 }
